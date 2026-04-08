@@ -1,0 +1,19 @@
+# Environment — never commit your API keys
+.env
+
+# User profile data — stays on your machine
+memory/user_profile.json
+memory/*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
