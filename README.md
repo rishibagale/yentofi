@@ -12,7 +12,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://python.org)
 [![Built with Groq](https://img.shields.io/badge/inference-Groq-orange.svg)](https://groq.com)
 
-[Getting Started](#getting-started) • [How it Works](#how-it-works) • [Features](#features) • [Contributing](#contributing)
+[Getting Started](#getting-started) • [Web UI](#web-ui-mobile) • [How it Works](#how-it-works) • [Features](#features)
 
 </div>
 
@@ -65,11 +65,29 @@ cp .env.example .env
 # Free key at: https://console.groq.com
 ```
 
-### 4. Run
 | Mode | Command |
 | :--- | :--- |
+| **Web UI (Mobile)** | `streamlit run app.py` |
 | **Text Mode** | `python main.py` |
 | **Voice Mode** | `python main.py --voice` |
+
+---
+
+## 📱 Web UI & Mobile
+
+Yentofi now features a beautiful, mobile-responsive web interface.
+
+### One-Line Install & Run
+If you have Python installed, just run this in your terminal:
+```bash
+pip install -r requirements.txt && streamlit run app.py
+```
+
+### Access on Mobile
+1. Run the command above on your computer.
+2. Ensure your phone and computer are on the same Wi-Fi.
+3. Open the **Network URL** shown in your terminal (e.g., `http://192.168.x.x:8501`) on your phone's browser.
+4. Enter your **Groq API Key** in the sidebar.
 
 ---
 
