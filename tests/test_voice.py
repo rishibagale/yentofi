@@ -37,8 +37,33 @@ def test_missing_dependencies_raise_voice_input_error(monkeypatch: pytest.Monkey
     monkeypatch.setattr(listener_mod, "WHISPER_AVAILABLE", True)
     monkeypatch.setattr(listener_mod, "WhisperModel", object())
     monkeypatch.setattr(listener_mod, "AUDIO_AVAILABLE", False)
-    with pytest.raises(VoiceInputError, match="sounddevice"):
+    monkeypatch.setattr(listener_mod, "AUDIO_IMPORT_ERROR", "PortAudio library not found")
+    with pytest.raises(VoiceInputError, match="PortAudio library not found"):
         VoiceListener()
+
+
+def test_import_survives_portaudio_oserror(monkeypatch: pytest.MonkeyPatch) -> None:
+    import builtins
+    import importlib.util
+
+    real_import = builtins.__import__
+
+    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "sounddevice":
+            raise OSError("PortAudio library not found")
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    spec = importlib.util.spec_from_file_location(
+        "_test_voice_listener_isolated",
+        listener_mod.__file__,
+    )
+    assert spec is not None and spec.loader is not None
+    isolated = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(isolated)
+
+    assert not isolated.AUDIO_AVAILABLE
+    assert "PortAudio library not found" in isolated.AUDIO_IMPORT_ERROR
 
 
 def test_record_validates_parameters() -> None:

@@ -11,23 +11,37 @@ try:
     from faster_whisper import WhisperModel
 
     WHISPER_AVAILABLE = True
-except ImportError:
+    WHISPER_IMPORT_ERROR = ""
+except (ImportError, OSError) as exc:
     WhisperModel = None  # type: ignore[assignment]
     WHISPER_AVAILABLE = False
+    WHISPER_IMPORT_ERROR = str(exc)
 
 try:
     import sounddevice as sd
     import soundfile as sf
 
     AUDIO_AVAILABLE = True
-except ImportError:
+    AUDIO_IMPORT_ERROR = ""
+except (ImportError, OSError) as exc:
     sd = None  # type: ignore[assignment]
     sf = None  # type: ignore[assignment]
     AUDIO_AVAILABLE = False
+    AUDIO_IMPORT_ERROR = str(exc)
 
 
 class VoiceInputError(RuntimeError):
     """Raised when audio capture dependencies, hardware, or transcription fail."""
+
+
+def _ensure_audio_available() -> None:
+    if not AUDIO_AVAILABLE or sd is None or sf is None:
+        detail = f" ({AUDIO_IMPORT_ERROR})" if AUDIO_IMPORT_ERROR else ""
+        raise VoiceInputError(
+            f"sounddevice/soundfile are unavailable{detail}. "
+            "Run: pip install sounddevice soundfile "
+            "(and install PortAudio / libportaudio2 on Linux)."
+        )
 
 
 class VoiceListener:
@@ -42,13 +56,11 @@ class VoiceListener:
             return
 
         if not WHISPER_AVAILABLE or WhisperModel is None:
+            detail = f" ({WHISPER_IMPORT_ERROR})" if WHISPER_IMPORT_ERROR else ""
             raise VoiceInputError(
-                "faster-whisper is not installed. Run: pip install faster-whisper"
+                f"faster-whisper is unavailable{detail}. Run: pip install faster-whisper"
             )
-        if not AUDIO_AVAILABLE or sd is None or sf is None:
-            raise VoiceInputError(
-                "sounddevice/soundfile are not installed. Run: pip install sounddevice soundfile"
-            )
+        _ensure_audio_available()
 
         try:
             self.model = WhisperModel(model_size.strip(), device="cpu", compute_type="int8")
@@ -71,10 +83,7 @@ class VoiceListener:
         if channels < 1:
             raise ValueError("channels must be at least 1.")
 
-        if not AUDIO_AVAILABLE or sd is None or sf is None:
-            raise VoiceInputError(
-                "sounddevice/soundfile are not installed. Run: pip install sounddevice soundfile"
-            )
+        _ensure_audio_available()
 
         print(f"[Listening for {duration}s... speak now]")
         try:
