@@ -1,11 +1,14 @@
 # Environment — never commit your API keys
 .env
+.env.*
+!.env.example
 
-# User profile data — stays on your machine
+# User profile data and backups — stay on your machine
 memory/user_profile.json
 memory/*.json
+memory/*.bak
 
-# Python
+# Python & tooling caches
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -13,6 +16,13 @@ dist/
 build/
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.tmp
+*.log
 
 # OS
 .DS_Store

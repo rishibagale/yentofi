@@ -1,43 +1,115 @@
+"""Local CPU voice capture and transcription via sounddevice and faster-whisper."""
+
+from __future__ import annotations
+
 import os
 import tempfile
+from typing import Any
 
 try:
     from faster_whisper import WhisperModel
+
     WHISPER_AVAILABLE = True
 except ImportError:
+    WhisperModel = None  # type: ignore[assignment]
     WHISPER_AVAILABLE = False
 
 try:
     import sounddevice as sd
     import soundfile as sf
+
     AUDIO_AVAILABLE = True
 except ImportError:
+    sd = None  # type: ignore[assignment]
+    sf = None  # type: ignore[assignment]
     AUDIO_AVAILABLE = False
 
-class VoiceListener:
-    def __init__(self, model_size: str = "small"):
-        if not WHISPER_AVAILABLE:
-            raise RuntimeError("faster-whisper not installed. Run: pip install faster-whisper")
-        if not AUDIO_AVAILABLE:
-            raise RuntimeError("sounddevice/soundfile not installed. Run: pip install sounddevice soundfile")
-        self.model = WhisperModel(model_size, device="cpu", compute_type="int8")
 
-    def record(self, duration: int = 10, sample_rate: int = 16000) -> str:
+class VoiceInputError(RuntimeError):
+    """Raised when audio capture dependencies, hardware, or transcription fail."""
+
+
+class VoiceListener:
+    """Records microphone audio and transcribes it locally with faster-whisper."""
+
+    def __init__(self, model_size: str = "small", *, model: Any | None = None) -> None:
+        if not isinstance(model_size, str) or not model_size.strip():
+            raise ValueError("model_size must be a non-empty Whisper model identifier.")
+
+        if model is not None:
+            self.model = model
+            return
+
+        if not WHISPER_AVAILABLE or WhisperModel is None:
+            raise VoiceInputError(
+                "faster-whisper is not installed. Run: pip install faster-whisper"
+            )
+        if not AUDIO_AVAILABLE or sd is None or sf is None:
+            raise VoiceInputError(
+                "sounddevice/soundfile are not installed. Run: pip install sounddevice soundfile"
+            )
+
+        try:
+            self.model = WhisperModel(model_size.strip(), device="cpu", compute_type="int8")
+        except Exception as exc:
+            raise VoiceInputError(
+                f"Failed to load Whisper model '{model_size.strip()}': {exc}"
+            ) from exc
+
+    def record(
+        self,
+        duration: int | float = 8,
+        sample_rate: int = 16000,
+        channels: int = 1,
+    ) -> str:
+        """Record audio from the default microphone and return the transcribed text."""
+        if duration <= 0:
+            raise ValueError("duration must be positive.")
+        if sample_rate <= 0:
+            raise ValueError("sample_rate must be positive.")
+        if channels < 1:
+            raise ValueError("channels must be at least 1.")
+
+        if not AUDIO_AVAILABLE or sd is None or sf is None:
+            raise VoiceInputError(
+                "sounddevice/soundfile are not installed. Run: pip install sounddevice soundfile"
+            )
+
         print(f"[Listening for {duration}s... speak now]")
-        audio = sd.rec(
-            int(duration * sample_rate),
-            samplerate=sample_rate,
-            channels=1,
-            dtype="float32"
-        )
-        sd.wait()
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-            sf.write(f.name, audio, sample_rate)
-            temp_path = f.name
-        return self._transcribe(temp_path)
+        try:
+            audio = sd.rec(
+                int(duration * sample_rate),
+                samplerate=sample_rate,
+                channels=channels,
+                dtype="float32",
+            )
+            sd.wait()
+        except Exception as exc:
+            raise VoiceInputError(
+                "Microphone recording failed. Check that a microphone is connected, "
+                f"permitted, and PortAudio is available ({exc})."
+            ) from exc
+
+        fd, temp_path = tempfile.mkstemp(suffix=".wav")
+        os.close(fd)
+        try:
+            sf.write(temp_path, audio, sample_rate)
+            return self._transcribe(temp_path)
+        except VoiceInputError:
+            raise
+        except Exception as exc:
+            raise VoiceInputError(f"Failed to process recorded audio: {exc}") from exc
+        finally:
+            if os.path.exists(temp_path):
+                try:
+                    os.unlink(temp_path)
+                except OSError:
+                    pass
 
     def _transcribe(self, audio_path: str) -> str:
-        segments, _ = self.model.transcribe(audio_path, beam_size=5)
-        text = " ".join([s.text for s in segments]).strip()
-        os.unlink(audio_path)
-        return text
+        """Transcribe a WAV file at *audio_path* using the loaded Whisper model."""
+        try:
+            segments, _ = self.model.transcribe(audio_path, beam_size=5)
+            return " ".join(s.text.strip() for s in segments if getattr(s, "text", "").strip())
+        except Exception as exc:
+            raise VoiceInputError(f"Audio transcription failed: {exc}") from exc

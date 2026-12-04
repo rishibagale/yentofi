@@ -1,0 +1,30 @@
+name: Feature Request
+description: Propose a new capability, integration, or improvement for Yentofi
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or goal
+      description: What limitation or goal does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, CLI flags, UI, or module changes you envision.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - RAG / Knowledge Base
+        - Profile & Memory Merging
+        - Web UI (Streamlit)
+        - CLI / Voice Input
+        - Offline / Alternative LLM Providers
+        - Documentation / Testing

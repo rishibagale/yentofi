@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report a bug or unexpected error in Yentofi
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Never paste your `GROQ_API_KEY`, `.env` contents, or personal `user_profile.json` data.**
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Interface / Mode
+      options:
+        - Streamlit Web UI (app.py)
+        - CLI Text Mode (main.py)
+        - CLI Voice Mode (main.py --voice)
+        - Setup Scripts / Packaging
+        - Core / Memory Library
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS & Python Version
+      placeholder: "e.g., Windows 11, Python 3.11.9"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run '...'
+        2. Enter '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output / logs (sanitized)
+      render: text
