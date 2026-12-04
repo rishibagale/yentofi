@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import tempfile
 from typing import Any
@@ -101,10 +102,8 @@ class VoiceListener:
             raise VoiceInputError(f"Failed to process recorded audio: {exc}") from exc
         finally:
             if os.path.exists(temp_path):
-                try:
+                with contextlib.suppress(OSError):
                     os.unlink(temp_path)
-                except OSError:
-                    pass
 
     def _transcribe(self, audio_path: str) -> str:
         """Transcribe a WAV file at *audio_path* using the loaded Whisper model."""

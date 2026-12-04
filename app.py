@@ -236,21 +236,20 @@ def main() -> None:
         with st.chat_message("user"):
             st.markdown(cleaned_prompt)
 
-        with st.chat_message("assistant"):
-            with st.spinner("Thinking..."):
-                try:
-                    agent = st.session_state.agent
-                    if not agent.history and not agent.session_goal:
-                        response = agent.start_session(cleaned_prompt)
-                    else:
-                        response = agent.chat(cleaned_prompt)
-                    st.markdown(response)
-                    st.session_state.messages.append({"role": "user", "content": cleaned_prompt})
-                    st.session_state.messages.append({"role": "assistant", "content": response})
-                except YentofiError as exc:
-                    st.error(f"Could not generate response: {exc}")
-                except Exception as exc:
-                    st.error(f"Unexpected error: {exc}")
+        with st.chat_message("assistant"), st.spinner("Thinking..."):
+            try:
+                agent = st.session_state.agent
+                if not agent.history and not agent.session_goal:
+                    response = agent.start_session(cleaned_prompt)
+                else:
+                    response = agent.chat(cleaned_prompt)
+                st.markdown(response)
+                st.session_state.messages.append({"role": "user", "content": cleaned_prompt})
+                st.session_state.messages.append({"role": "assistant", "content": response})
+            except YentofiError as exc:
+                st.error(f"Could not generate response: {exc}")
+            except Exception as exc:
+                st.error(f"Unexpected error: {exc}")
 
 
 if __name__ == "__main__":
